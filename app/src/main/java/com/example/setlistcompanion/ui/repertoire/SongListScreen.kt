@@ -25,9 +25,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -85,6 +88,9 @@ private fun SongListContent(
     onSongClick: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val audio = remember { AudioPreviewPlayer() }
+    DisposableEffect(Unit) { onDispose { audio.stop() } }
+
     Column(modifier.fillMaxSize()) {
 
         OutlinedTextField(
@@ -142,7 +148,12 @@ private fun SongListContent(
             ) {
                 // key = song.id lets Compose keep each row when the list is filtered or sorted.
                 items(state.songs, key = { it.id }) { song ->
-                    SongCard(song = song, onClick = { onSongClick(song.id) })
+                    SongCard(
+                        song = song,
+                        isPlaying = song.previewUrl.isNotBlank() && audio.playingUrl == song.previewUrl,
+                        onPlayClick = { audio.toggle(song.previewUrl) },
+                        onClick = { onSongClick(song.id) }
+                    )
                 }
             }
         }
@@ -150,7 +161,12 @@ private fun SongListContent(
 }
 
 @Composable
-private fun SongCard(song: SongEntity, onClick: () -> Unit) {
+private fun SongCard(
+    song: SongEntity,
+    isPlaying: Boolean,
+    onPlayClick: () -> Unit,
+    onClick: () -> Unit
+) {
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -162,6 +178,9 @@ private fun SongCard(song: SongEntity, onClick: () -> Unit) {
                         if (song.durationSec > 0) " · ${formatDuration(song.durationSec)}" else "",
                     style = MaterialTheme.typography.bodySmall
                 )
+            }
+            if (song.previewUrl.isNotBlank()) {
+                TextButton(onClick = onPlayClick) { Text(if (isPlaying) "⏸" else "▶") }
             }
             AssistChip(onClick = onClick, label = { Text(song.status.label) })
         }
