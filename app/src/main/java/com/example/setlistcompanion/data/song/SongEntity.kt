@@ -20,5 +20,5 @@ data class SongEntity(
     val status: SongStatus,
     val durationSec: Int = 0,
     val previewUrl: String = "",
-    val notes: String = ""
+    val sheetUri: String = ""
 )

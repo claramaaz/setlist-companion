@@ -12,7 +12,7 @@ import com.example.setlistcompanion.data.song.SongEntity
 // Increase "version" when an entity changes.
 @Database(
     entities = [SongEntity::class, SetlistEntity::class, SetlistSongCrossRef::class],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
