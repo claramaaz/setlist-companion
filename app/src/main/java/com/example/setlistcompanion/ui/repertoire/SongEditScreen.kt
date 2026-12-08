@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.setlistcompanion.data.song.MusicalKeys
 import com.example.setlistcompanion.data.song.SongEntity
 import com.example.setlistcompanion.data.song.SongStatus
 import kotlin.math.roundToInt
@@ -49,13 +50,13 @@ fun SongEditScreen(
     val isNew = songId == -1L
 
     // Temporary input typed by the user: rememberSaveable keeps it across rotation.
-    // It is NOT the database: the song only becomes durable when Save calls the ViewModel.
     var title by rememberSaveable { mutableStateOf("") }
     var artist by rememberSaveable { mutableStateOf("") }
-    var musicalKey by rememberSaveable { mutableStateOf("C") }
+    var musicalKey by rememberSaveable { mutableStateOf(MusicalKeys.UNKNOWN) }
     var difficulty by rememberSaveable { mutableIntStateOf(3) }
     var status by rememberSaveable { mutableStateOf(SongStatus.TO_LEARN) }
     var notes by rememberSaveable { mutableStateOf("") }
+    var durationSec by rememberSaveable { mutableIntStateOf(0) }
     var loaded by rememberSaveable { mutableStateOf(false) }
     var triedToSave by rememberSaveable { mutableStateOf(false) }
     var saving by rememberSaveable { mutableStateOf(false) }
@@ -71,6 +72,7 @@ fun SongEditScreen(
                 difficulty = song.difficulty
                 status = song.status
                 notes = song.notes
+                durationSec = song.durationSec
             }
             loaded = true
         }
@@ -80,9 +82,10 @@ fun SongEditScreen(
         id = if (isNew) 0 else songId,
         title = title.trim(),
         artist = artist.trim(),
-        musicalKey = musicalKey.trim(),
+        musicalKey = musicalKey,
         difficulty = difficulty,
         status = status,
+        durationSec = durationSec,
         notes = notes.trim()
     )
 
@@ -113,6 +116,16 @@ fun SongEditScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Picking a result fills the form; the user can still change every field.
+            SongSearchSection(
+                onPick = { suggestion ->
+                    title = suggestion.title
+                    artist = suggestion.artist
+                    durationSec = suggestion.durationSec
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+
             val titleError = triedToSave && title.isBlank()
             OutlinedTextField(
                 value = title,
@@ -130,11 +143,9 @@ fun SongEditScreen(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
-            OutlinedTextField(
-                value = musicalKey,
-                onValueChange = { musicalKey = it },
-                label = { Text("Key (e.g. G, Em, Bb)") },
-                singleLine = true,
+            KeyDropdown(
+                selectedKey = musicalKey,
+                onKeySelected = { musicalKey = it },
                 modifier = Modifier.fillMaxWidth()
             )
 

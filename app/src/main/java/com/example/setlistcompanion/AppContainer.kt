@@ -3,12 +3,12 @@ package com.example.setlistcompanion
 import android.content.Context
 import androidx.room.Room
 import com.example.setlistcompanion.data.local.AppDatabase
+import com.example.setlistcompanion.data.remote.ItunesRepository
+import com.example.setlistcompanion.data.remote.RetrofitClient
 import com.example.setlistcompanion.data.setlist.SetlistRepository
 import com.example.setlistcompanion.data.song.SongRepository
 
 // Manual dependency injection: builds the database once.
-// Each feature adds its repository here (one line each), e.g.
-//   val songRepository = SongRepository(database.songDao())
 class AppContainer(context: Context) {
 
     val database: AppDatabase = Room.databaseBuilder(
@@ -21,6 +21,9 @@ class AppContainer(context: Context) {
 
     // Feature 1: Repertoire
     val songRepository = SongRepository(database.songDao())
+
+    // Online search (iTunes), used by the song form
+    val itunesRepository = ItunesRepository(RetrofitClient.itunesApi)
 
     // Feature 2: Setlists
     val setlistRepository = SetlistRepository(database.setlistDao())

@@ -62,6 +62,10 @@ dependencies {
     // DataStore (saving small preferences)
     implementation(libs.androidx.datastore.preferences)
 
+    // Retrofit: calls the iTunes Search API and converts the JSON with Gson
+    implementation(libs.retrofit.core)
+    implementation(libs.retrofit.converter.gson)
+
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
