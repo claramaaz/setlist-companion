@@ -22,7 +22,8 @@ sealed interface SetlistDetailUiState {
     data class Content(
         val setlist: SetlistEntity,
         val songs: List<SongEntity>,          // in setlist order
-        val availableSongs: List<SongEntity>  // repertoire songs not in this setlist yet
+        val availableSongs: List<SongEntity>, // repertoire songs not in this setlist yet
+        val duration: SetlistDuration         // total length of the songs above
     ) : SetlistDetailUiState
 }
 
@@ -47,7 +48,9 @@ class SetlistDetailViewModel(
                 SetlistDetailUiState.Content(
                     setlist = setlist,
                     songs = songs,
-                    availableSongs = allSongs.filter { it.id !in usedIds }
+                    availableSongs = allSongs.filter { it.id !in usedIds },
+                    // Recomputed every time the songs change (add, remove, edit a duration).
+                    duration = setlistDuration(songs)
                 )
             }
         }.stateIn(
