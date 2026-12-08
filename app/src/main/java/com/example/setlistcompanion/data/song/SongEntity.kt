@@ -3,7 +3,6 @@ package com.example.setlistcompanion.data.song
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
-// Room saves an enum as its name ("TO_LEARN", "LEARNING", "READY"), so no TypeConverter is needed.
 enum class SongStatus(val label: String) {
     TO_LEARN("To learn"),
     LEARNING("Learning"),
