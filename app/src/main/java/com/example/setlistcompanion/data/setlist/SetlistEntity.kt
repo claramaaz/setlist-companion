@@ -9,5 +9,8 @@ data class SetlistEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
     val eventDate: Long? = null,  // epoch millis, optional
-    val venue: String = ""
+    val venue: String = "",
+    // Where the venue is, picked on the map. Both null = no pin yet.
+    val venueLatitude: Double? = null,
+    val venueLongitude: Double? = null
 )

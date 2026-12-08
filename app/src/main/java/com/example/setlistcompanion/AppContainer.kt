@@ -16,6 +16,7 @@ class AppContainer(context: Context) {
         AppDatabase::class.java,
         "setlist_companion.db"
     )
+        .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3) // keeps existing data when the version goes up
         .fallbackToDestructiveMigration(dropAllTables = true) // dev only: wipes data when version changes
         .build()
 
