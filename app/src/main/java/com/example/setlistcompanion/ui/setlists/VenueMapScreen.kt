@@ -1,15 +1,22 @@
 package com.example.setlistcompanion.ui.setlists
 
 import android.content.Context
+import android.view.InputDevice
+import android.view.MotionEvent
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +47,7 @@ import org.osmdroid.config.Configuration
 import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
+import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
@@ -167,6 +175,23 @@ private fun OsmMap(
             setMultiTouchControls(true)               // pinch to zoom
             isTilesScaledToDpi = true                 // readable labels on high-density screens
             minZoomLevel = 5.0
+            maxZoomLevel = 19.0
+            // We draw our own +/- buttons in Compose, so hide osmdroid's built-in ones.
+            zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
+            // Mouse wheel: scroll up = zoom in, scroll down = zoom out, around the mouse pointer.
+            setOnGenericMotionListener { _, event ->
+                val isPointer = event.isFromSource(InputDevice.SOURCE_CLASS_POINTER)
+                if (isPointer && event.action == MotionEvent.ACTION_SCROLL) {
+                    val scroll = event.getAxisValue(MotionEvent.AXIS_VSCROLL)
+                    val x = event.x.toInt()
+                    val y = event.y.toInt()
+                    if (scroll > 0) controller.zoomInFixing(x, y)
+                    else if (scroll < 0) controller.zoomOutFixing(x, y)
+                    true
+                } else {
+                    false
+                }
+            }
             controller.setZoom(if (startPoint != null) PIN_ZOOM else LEBANON_ZOOM)
             controller.setCenter(startPoint ?: LEBANON_CENTER)
         }
@@ -227,23 +252,37 @@ private fun OsmMap(
         }
     }
 
-    AndroidView(
-        factory = {
-            mapView.overlays.add(tapOverlay)
-            mapView.overlays.addAll(venueMarkers)   // added after the tap overlay, so they get taps first
-            mapView
-        },
-        modifier = modifier,
-        // update runs again whenever "pin" changes: move the marker to the new point.
-        update = { view ->
-            view.overlays.remove(marker)
-            if (pin != null) {
-                marker.position = pin
-                view.overlays.add(marker)
+    Box(modifier) {
+        AndroidView(
+            factory = {
+                mapView.overlays.add(tapOverlay)
+                mapView.overlays.addAll(venueMarkers)   // added after the tap overlay, so they get taps first
+                mapView
+            },
+            modifier = Modifier.fillMaxSize(),
+            // update runs again whenever "pin" changes: move the marker to the new point.
+            update = { view ->
+                view.overlays.remove(marker)
+                if (pin != null) {
+                    marker.position = pin
+                    view.overlays.add(marker)
+                }
+                view.invalidate()
             }
-            view.invalidate()
+        )
+        // Zoom buttons on the right edge of the map (easy with a mouse or a finger).
+        Column(
+            modifier = Modifier.align(Alignment.CenterEnd).padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            FilledTonalIconButton(onClick = { mapView.controller.zoomIn() }) {
+                Icon(Icons.Filled.Add, contentDescription = "Zoom in")
+            }
+            FilledTonalIconButton(onClick = { mapView.controller.zoomOut() }) {
+                Icon(Icons.Filled.Remove, contentDescription = "Zoom out")
+            }
         }
-    )
+    }
 }
 
 // osmdroid setup, once per app start:
