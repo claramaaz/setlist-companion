@@ -216,6 +216,9 @@ private fun configureOsmdroid(context: Context) {
     val config = Configuration.getInstance()
     config.load(context, context.getSharedPreferences("osmdroid", Context.MODE_PRIVATE))
     config.userAgentValue = "SetlistCompanion/1.0 (student project)"
+    // On its own, userAgentValue is not sent on this setup (tiles still came back blocked),
+    // so we also set the header directly on every tile request.
+    config.additionalHttpRequestProperties["User-Agent"] = config.userAgentValue
     val base = File(context.cacheDir, "osmdroid")
     config.osmdroidBasePath = base
     config.osmdroidTileCache = File(base, "tiles")
