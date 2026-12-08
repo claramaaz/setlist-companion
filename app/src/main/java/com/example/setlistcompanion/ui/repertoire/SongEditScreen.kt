@@ -57,6 +57,7 @@ fun SongEditScreen(
     var status by rememberSaveable { mutableStateOf(SongStatus.TO_LEARN) }
     var notes by rememberSaveable { mutableStateOf("") }
     var durationSec by rememberSaveable { mutableIntStateOf(0) }
+    var previewUrl by rememberSaveable { mutableStateOf("") }
     var loaded by rememberSaveable { mutableStateOf(false) }
     var triedToSave by rememberSaveable { mutableStateOf(false) }
     var saving by rememberSaveable { mutableStateOf(false) }
@@ -73,6 +74,7 @@ fun SongEditScreen(
                 status = song.status
                 notes = song.notes
                 durationSec = song.durationSec
+                previewUrl = song.previewUrl
             }
             loaded = true
         }
@@ -86,6 +88,7 @@ fun SongEditScreen(
         difficulty = difficulty,
         status = status,
         durationSec = durationSec,
+        previewUrl = previewUrl,
         notes = notes.trim()
     )
 
@@ -122,6 +125,7 @@ fun SongEditScreen(
                     title = suggestion.title
                     artist = suggestion.artist
                     durationSec = suggestion.durationSec
+                    previewUrl = suggestion.previewUrl
                 },
                 modifier = Modifier.fillMaxWidth()
             )
