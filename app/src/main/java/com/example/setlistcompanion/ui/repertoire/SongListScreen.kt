@@ -22,6 +22,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -32,11 +33,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.setlistcompanion.data.song.MusicalKeys
 import com.example.setlistcompanion.data.song.SongEntity
 import com.example.setlistcompanion.data.song.SongStatus
 
 // The list of all songs, with filter and sort chips and a "+" button.
-// It only RENDERS the state and REPORTS events: the ViewModel decides what changes.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SongListScreen(
@@ -55,7 +56,6 @@ fun SongListScreen(
             }
         }
     ) { padding ->
-        // The sealed interface makes "when" cover every possible state.
         when (val state = uiState) {
             RepertoireUiState.Loading -> {
                 Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
@@ -67,6 +67,7 @@ fun SongListScreen(
                     state = state,
                     onFilterSelected = viewModel::onFilterSelected,
                     onSortSelected = viewModel::onSortSelected,
+                    onQueryChanged = viewModel::onQueryChanged,
                     onSongClick = onSongClick,
                     modifier = Modifier.padding(padding)
                 )
@@ -80,10 +81,19 @@ private fun SongListContent(
     state: RepertoireUiState.Content,
     onFilterSelected: (SongStatus?) -> Unit,
     onSortSelected: (SongSort) -> Unit,
+    onQueryChanged: (String) -> Unit,
     onSongClick: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(modifier.fillMaxSize()) {
+
+        OutlinedTextField(
+            value = state.query,
+            onValueChange = onQueryChanged,
+            label = { Text("Search songs") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+        )
 
         // Filter row: All / To learn / Learning / Ready
         Row(
@@ -122,7 +132,7 @@ private fun SongListContent(
 
         if (state.songs.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(if (state.filter == null) "No songs yet. Tap + to add one." else "No songs with this status.")
+                Text(if (state.filter == null && state.query.isBlank()) "No songs yet. Tap + to add one." else "No songs found.")
             }
         } else {
             LazyColumn(
@@ -146,8 +156,10 @@ private fun SongCard(song: SongEntity, onClick: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text(song.title, style = MaterialTheme.typography.titleMedium)
                 val artist = if (song.artist.isBlank()) "" else "${song.artist} · "
+                val key = if (song.musicalKey == MusicalKeys.UNKNOWN) "" else "Key ${song.musicalKey} · "
                 Text(
-                    "${artist}Key ${song.musicalKey} · Difficulty ${song.difficulty}/5",
+                    "${artist}${key}Difficulty ${song.difficulty}/5" +
+                        if (song.durationSec > 0) " · ${formatDuration(song.durationSec)}" else "",
                     style = MaterialTheme.typography.bodySmall
                 )
             }
