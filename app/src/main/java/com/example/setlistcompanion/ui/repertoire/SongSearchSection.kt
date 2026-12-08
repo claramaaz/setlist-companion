@@ -13,8 +13,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -33,6 +35,9 @@ fun SongSearchSection(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
+    val audio = remember { AudioPreviewPlayer() }
+    // Stop the music when this section leaves the screen.
+    DisposableEffect(Unit) { onDispose { audio.stop() } }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Search online (iTunes)", style = MaterialTheme.typography.labelLarge)
@@ -62,11 +67,17 @@ fun SongSearchSection(
                     Text("No results.")
                 } else {
                     current.results.forEach { suggestion ->
-                        SuggestionRow(suggestion, onClick = {
-                            onPick(suggestion)
-                            query = ""
-                            viewModel.clear()
-                        })
+                        SuggestionRow(
+                            suggestion = suggestion,
+                            isPlaying = audio.playingUrl == suggestion.previewUrl,
+                            onPlayClick = { audio.toggle(suggestion.previewUrl) },
+                            onClick = {
+                                audio.stop()
+                                onPick(suggestion)
+                                query = ""
+                                viewModel.clear()
+                            }
+                        )
                     }
                 }
             }
@@ -75,14 +86,28 @@ fun SongSearchSection(
 }
 
 @Composable
-private fun SuggestionRow(suggestion: SongSuggestion, onClick: () -> Unit) {
+private fun SuggestionRow(
+    suggestion: SongSuggestion,
+    isPlaying: Boolean,
+    onPlayClick: () -> Unit,
+    onClick: () -> Unit
+) {
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp)) {
-            Text(suggestion.title, style = MaterialTheme.typography.titleSmall)
-            Text(
-                "${suggestion.artist} · ${formatDuration(suggestion.durationSec)}",
-                style = MaterialTheme.typography.bodySmall
-            )
+        Row(
+            Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(suggestion.title, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "${suggestion.artist} · ${formatDuration(suggestion.durationSec)}",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            // Only songs that come with a preview url get a play button.
+            if (suggestion.previewUrl.isNotBlank()) {
+                TextButton(onClick = onPlayClick) { Text(if (isPlaying) "⏸" else "▶") }
+            }
         }
     }
 }
