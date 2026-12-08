@@ -209,12 +209,13 @@ private fun OsmMap(
 }
 
 // osmdroid setup, once per app start:
-// - user agent: OpenStreetMap blocks downloads from apps that do not identify themselves.
+// - user agent: OpenStreetMap blocks apps that send no name or a placeholder name
+//   like com.example.*, so we send our own app name.
 // - cache folder inside the app's own storage, so no storage permission is needed.
 private fun configureOsmdroid(context: Context) {
     val config = Configuration.getInstance()
     config.load(context, context.getSharedPreferences("osmdroid", Context.MODE_PRIVATE))
-    config.userAgentValue = context.packageName
+    config.userAgentValue = "SetlistCompanion/1.0 (student project)"
     val base = File(context.cacheDir, "osmdroid")
     config.osmdroidBasePath = base
     config.osmdroidTileCache = File(base, "tiles")
