@@ -24,7 +24,6 @@ import com.example.setlistcompanion.ui.setlists.SetlistDetailScreen
 import com.example.setlistcompanion.ui.setlists.SetlistListScreen
 
 // Bottom bar + navigation between the two features.
-// Each feature replaces ONLY its own placeholder composable(...) below.
 @Composable
 fun SetlistCompanionApp() {
     val navController = rememberNavController()

@@ -9,8 +9,7 @@ import com.example.setlistcompanion.data.song.SongDao
 import com.example.setlistcompanion.data.song.SongEntity
 
 // The Room database: lists every table and gives access to the DAOs.
-// If you change an entity, increase "version" (during development the old data is wiped,
-// see fallbackToDestructiveMigration in AppContainer).
+// Increase "version" when an entity changes.
 @Database(
     entities = [SongEntity::class, SetlistEntity::class, SetlistSongCrossRef::class],
     version = 1,
