@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -66,6 +67,8 @@ fun VenueMapScreen(
     // keeps them when the phone rotates. null = no new tap yet.
     var pickedLat by rememberSaveable { mutableStateOf<Double?>(null) }
     var pickedLng by rememberSaveable { mutableStateOf<Double?>(null) }
+    // Name of the known venue that was tapped (null = a plain tap on the map).
+    var pickedName by rememberSaveable { mutableStateOf<String?>(null) }
 
     Scaffold(
         topBar = {
@@ -86,7 +89,7 @@ fun VenueMapScreen(
                     val lat = pickedLat
                     val lng = pickedLng
                     IconButton(
-                        onClick = { if (lat != null && lng != null) viewModel.saveVenue(lat, lng, onDone) },
+                        onClick = { if (lat != null && lng != null) viewModel.saveVenue(lat, lng, pickedName, onDone) },
                         enabled = lat != null && lng != null
                     ) {
                         Icon(Icons.Filled.Check, contentDescription = "Save venue location")
@@ -114,6 +117,12 @@ fun VenueMapScreen(
                     onTap = { point ->
                         pickedLat = point.latitude
                         pickedLng = point.longitude
+                        pickedName = null
+                    },
+                    onVenueTap = { venue ->
+                        pickedLat = venue.latitude
+                        pickedLng = venue.longitude
+                        pickedName = venue.name
                     },
                     modifier = Modifier.fillMaxSize()
                 )
@@ -124,7 +133,11 @@ fun VenueMapScreen(
                     tonalElevation = 3.dp,
                     shadowElevation = 3.dp
                 ) {
-                    val text = if (pin == null) "Tap the map to place the venue" else formatLatLng(pin)
+                    val text = when {
+                        pin == null -> "Tap the map or a venue to place the pin"
+                        pickedName != null -> "$pickedName · ${formatLatLng(pin)}"
+                        else -> formatLatLng(pin)
+                    }
                     Text(text, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
                 }
             }
@@ -138,11 +151,13 @@ private fun OsmMap(
     startPoint: GeoPoint?,
     pin: GeoPoint?,
     onTap: (GeoPoint) -> Unit,
+    onVenueTap: (KnownVenue) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     // Always call the latest onTap, even though the overlay below is created only once.
     val currentOnTap by rememberUpdatedState(onTap)
+    val currentOnVenueTap by rememberUpdatedState(onVenueTap)
 
     // remember: the MapView and its marker are created once, not on every recomposition.
     val mapView = remember {
@@ -160,6 +175,28 @@ private fun OsmMap(
         Marker(mapView).apply {
             setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
             title = "Venue"
+        }
+    }
+    // One marker per known venue, in a different colour from the picked pin.
+    val venueMarkers = remember {
+        LEBANON_VENUES.map { venue ->
+            Marker(mapView).apply {
+                position = GeoPoint(venue.latitude, venue.longitude)
+                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                title = venue.name
+                // Our own copy of osmdroid's pin, tinted purple (the picked pin keeps the default look).
+                ContextCompat.getDrawable(context, org.osmdroid.library.R.drawable.marker_default)
+                    ?.mutate()
+                    ?.let { icon ->
+                        icon.setTint(android.graphics.Color.rgb(123, 31, 162))
+                        this.icon = icon
+                    }
+                // Tapping a venue picks it. true = handled, so the map tap below does not run too.
+                setOnMarkerClickListener { _, _ ->
+                    currentOnVenueTap(venue)
+                    true
+                }
+            }
         }
     }
     // Overlay that listens for a single tap anywhere on the map.
@@ -193,6 +230,7 @@ private fun OsmMap(
     AndroidView(
         factory = {
             mapView.overlays.add(tapOverlay)
+            mapView.overlays.addAll(venueMarkers)   // added after the tap overlay, so they get taps first
             mapView
         },
         modifier = modifier,

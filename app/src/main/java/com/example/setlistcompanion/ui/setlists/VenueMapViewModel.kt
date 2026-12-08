@@ -30,9 +30,14 @@ class VenueMapViewModel(
         )
 
     // onSaved runs after the write, so the screen closes only once the data is in Room.
-    fun saveVenue(latitude: Double, longitude: Double, onSaved: () -> Unit) {
+    // name: a known venue's name to save too; null keeps the venue text as it is.
+    fun saveVenue(latitude: Double, longitude: Double, name: String?, onSaved: () -> Unit) {
         viewModelScope.launch {
-            repository.setVenueLocation(setlistId, latitude, longitude)
+            if (name != null) {
+                repository.setVenue(setlistId, name, latitude, longitude)
+            } else {
+                repository.setVenueLocation(setlistId, latitude, longitude)
+            }
             onSaved()
         }
     }

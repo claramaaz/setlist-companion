@@ -18,6 +18,9 @@ class SetlistRepository(private val dao: SetlistDao) {
     suspend fun setVenueLocation(setlistId: Long, latitude: Double?, longitude: Double?) =
         dao.updateVenueLocation(setlistId, latitude, longitude)
 
+    suspend fun setVenue(setlistId: Long, name: String, latitude: Double, longitude: Double) =
+        dao.updateVenue(setlistId, name, latitude, longitude)
+
     suspend fun addSong(setlistId: Long, songId: Long) = dao.addSongAtEnd(setlistId, songId)
 
     suspend fun removeSong(setlistId: Long, songId: Long) = dao.removeSong(setlistId, songId)
