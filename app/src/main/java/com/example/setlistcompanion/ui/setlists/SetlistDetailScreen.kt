@@ -17,6 +17,8 @@ import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -47,6 +49,7 @@ import com.example.setlistcompanion.data.song.SongEntity
 fun SetlistDetailScreen(
     setlistId: Long,
     onBack: () -> Unit,
+    onPickVenue: () -> Unit,
     viewModel: SetlistDetailViewModel = viewModel(factory = SetlistDetailViewModel.factory(setlistId))
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -71,8 +74,16 @@ fun SetlistDetailScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
-                // Trash icon: only asks first, the real delete is in the dialog below.
                 actions = {
+                    // Opens the map. Filled pin = a location is saved, outlined = not yet.
+                    val hasPin = content?.setlist?.venueLatitude != null
+                    IconButton(onClick = onPickVenue) {
+                        Icon(
+                            if (hasPin) Icons.Filled.Place else Icons.Outlined.Place,
+                            contentDescription = "Venue on map"
+                        )
+                    }
+                    // Trash icon: only asks first, the real delete is in the dialog below.
                     if (content != null) {
                         IconButton(onClick = { showDeleteDialog = true }) {
                             Icon(Icons.Filled.Delete, contentDescription = "Delete setlist")

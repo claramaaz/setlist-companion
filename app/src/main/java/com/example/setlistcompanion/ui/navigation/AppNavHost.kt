@@ -22,6 +22,7 @@ import com.example.setlistcompanion.ui.repertoire.SongEditScreen
 import com.example.setlistcompanion.ui.repertoire.SongListScreen
 import com.example.setlistcompanion.ui.setlists.SetlistDetailScreen
 import com.example.setlistcompanion.ui.setlists.SetlistListScreen
+import com.example.setlistcompanion.ui.setlists.VenueMapScreen
 
 // Bottom bar + navigation between the two features.
 @Composable
@@ -85,7 +86,19 @@ fun SetlistCompanionApp() {
                 arguments = listOf(navArgument("setlistId") { type = NavType.LongType })
             ) { entry ->
                 val setlistId = entry.arguments?.getLong("setlistId") ?: -1L
-                SetlistDetailScreen(setlistId = setlistId, onBack = { navController.popBackStack() })
+                SetlistDetailScreen(
+                    setlistId = setlistId,
+                    onBack = { navController.popBackStack() },
+                    onPickVenue = { navController.navigate("venue_map/$setlistId") }
+                )
+            }
+            // Map to pick where the setlist is played.
+            composable(
+                route = "venue_map/{setlistId}",
+                arguments = listOf(navArgument("setlistId") { type = NavType.LongType })
+            ) { entry ->
+                val setlistId = entry.arguments?.getLong("setlistId") ?: -1L
+                VenueMapScreen(setlistId = setlistId, onDone = { navController.popBackStack() })
             }
         }
     }
