@@ -35,6 +35,10 @@ abstract class SetlistDao {
     @Insert
     abstract suspend fun insertSetlist(setlist: SetlistEntity): Long
 
+    // Saves (or clears, with nulls) the venue's map position. Only these two columns change.
+    @Query("UPDATE setlists SET venueLatitude = :latitude, venueLongitude = :longitude WHERE id = :setlistId")
+    abstract suspend fun updateVenueLocation(setlistId: Long, latitude: Double?, longitude: Double?)
+
     // IGNORE: if the song is already in this setlist, nothing happens.
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     abstract suspend fun addSong(crossRef: SetlistSongCrossRef)
