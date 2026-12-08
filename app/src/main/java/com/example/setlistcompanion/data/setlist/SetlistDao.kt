@@ -42,6 +42,11 @@ abstract class SetlistDao {
     @Query("DELETE FROM setlist_songs WHERE setlistId = :setlistId AND songId = :songId")
     abstract suspend fun removeSong(setlistId: Long, songId: Long)
 
+    // Deletes the whole setlist. Its rows in setlist_songs go too (ON DELETE CASCADE),
+    // but the songs themselves stay in the repertoire.
+    @Query("DELETE FROM setlists WHERE id = :id")
+    abstract suspend fun deleteSetlist(id: Long)
+
     // -1 when the setlist is empty, so the first song gets position 0.
     @Query("SELECT COALESCE(MAX(position), -1) FROM setlist_songs WHERE setlistId = :setlistId")
     abstract suspend fun lastPosition(setlistId: Long): Int

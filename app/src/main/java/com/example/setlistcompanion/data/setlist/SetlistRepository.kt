@@ -19,6 +19,8 @@ class SetlistRepository(private val dao: SetlistDao) {
 
     suspend fun removeSong(setlistId: Long, songId: Long) = dao.removeSong(setlistId, songId)
 
+    suspend fun deleteSetlist(setlistId: Long) = dao.deleteSetlist(setlistId)
+
     suspend fun reorder(setlistId: Long, orderedSongIds: List<Long>) =
         dao.updatePositions(setlistId, orderedSongIds)
 }

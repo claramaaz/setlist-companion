@@ -64,6 +64,15 @@ class SetlistDetailViewModel(
         viewModelScope.launch { setlistRepository.removeSong(setlistId, songId) }
     }
 
+    // Deletes this setlist, THEN calls onDeleted (the screen uses it to go back).
+    // We wait for the delete first: leaving the screen too early would cancel it.
+    fun deleteSetlist(onDeleted: () -> Unit) {
+        viewModelScope.launch {
+            setlistRepository.deleteSetlist(setlistId)
+            onDeleted()
+        }
+    }
+
     fun moveUp(songId: Long) = move(songId, -1)
 
     fun moveDown(songId: Long) = move(songId, +1)
