@@ -15,7 +15,7 @@ import com.example.setlistcompanion.data.song.SongEntity
 // (Without a matching migration, fallbackToDestructiveMigration in AppContainer wipes the data.)
 @Database(
     entities = [SongEntity::class, SetlistEntity::class, SetlistSongCrossRef::class],
-    version = 2,
+    version = 4,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -25,11 +25,17 @@ abstract class AppDatabase : RoomDatabase() {
     companion object {
         // Version 1 -> 2: setlists get the venue's map position (two optional numbers).
         // ALTER TABLE only adds columns, so every song and setlist already saved stays.
-        // New columns later: version 3 with its own Migration(2, 3).
         val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE setlists ADD COLUMN venueLatitude REAL")
                 db.execSQL("ALTER TABLE setlists ADD COLUMN venueLongitude REAL")
+            }
+        }
+
+        // Version 2 -> 3: songs get the url of their 30-second preview.
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE songs ADD COLUMN previewUrl TEXT NOT NULL DEFAULT ''")
             }
         }
     }

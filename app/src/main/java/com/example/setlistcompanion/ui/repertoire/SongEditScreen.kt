@@ -55,8 +55,9 @@ fun SongEditScreen(
     var musicalKey by rememberSaveable { mutableStateOf(MusicalKeys.UNKNOWN) }
     var difficulty by rememberSaveable { mutableIntStateOf(3) }
     var status by rememberSaveable { mutableStateOf(SongStatus.TO_LEARN) }
-    var notes by rememberSaveable { mutableStateOf("") }
+    var sheetUri by rememberSaveable { mutableStateOf("") }
     var durationSec by rememberSaveable { mutableIntStateOf(0) }
+    var previewUrl by rememberSaveable { mutableStateOf("") }
     var loaded by rememberSaveable { mutableStateOf(false) }
     var triedToSave by rememberSaveable { mutableStateOf(false) }
     var saving by rememberSaveable { mutableStateOf(false) }
@@ -71,8 +72,9 @@ fun SongEditScreen(
                 musicalKey = song.musicalKey
                 difficulty = song.difficulty
                 status = song.status
-                notes = song.notes
+                sheetUri = song.sheetUri
                 durationSec = song.durationSec
+                previewUrl = song.previewUrl
             }
             loaded = true
         }
@@ -86,7 +88,8 @@ fun SongEditScreen(
         difficulty = difficulty,
         status = status,
         durationSec = durationSec,
-        notes = notes.trim()
+        previewUrl = previewUrl,
+        sheetUri = sheetUri
     )
 
     Scaffold(
@@ -122,6 +125,7 @@ fun SongEditScreen(
                     title = suggestion.title
                     artist = suggestion.artist
                     durationSec = suggestion.durationSec
+                    previewUrl = suggestion.previewUrl
                 },
                 modifier = Modifier.fillMaxWidth()
             )
@@ -168,11 +172,9 @@ fun SongEditScreen(
                 }
             }
 
-            OutlinedTextField(
-                value = notes,
-                onValueChange = { notes = it },
-                label = { Text("Notes") },
-                minLines = 3,
+            SheetMusicSection(
+                sheetUri = sheetUri,
+                onSheetChanged = { sheetUri = it },
                 modifier = Modifier.fillMaxWidth()
             )
 
