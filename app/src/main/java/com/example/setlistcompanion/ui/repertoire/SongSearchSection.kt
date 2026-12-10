@@ -5,9 +5,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -106,7 +111,13 @@ private fun SuggestionRow(
             }
             // Only songs that come with a preview url get a play button.
             if (suggestion.previewUrl.isNotBlank()) {
-                TextButton(onClick = onPlayClick) { Text(if (isPlaying) "⏸" else "▶") }
+                IconButton(onClick = onPlayClick) {
+                    Icon(
+                        if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                        contentDescription = if (isPlaying) "Pause preview" else "Play preview",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
             }
         }
     }
