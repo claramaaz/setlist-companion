@@ -38,5 +38,12 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE songs ADD COLUMN previewUrl TEXT NOT NULL DEFAULT ''")
             }
         }
+
+        // Version 3 -> 4: songs get the address of their sheet music file.
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE songs ADD COLUMN sheetUri TEXT NOT NULL DEFAULT ''")
+            }
+        }
     }
 }
