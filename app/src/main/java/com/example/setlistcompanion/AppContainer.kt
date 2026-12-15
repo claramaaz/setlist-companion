@@ -7,6 +7,7 @@ import com.example.setlistcompanion.data.remote.ItunesRepository
 import com.example.setlistcompanion.data.remote.RetrofitClient
 import com.example.setlistcompanion.data.setlist.SetlistRepository
 import com.example.setlistcompanion.data.song.SongRepository
+import com.example.setlistcompanion.reminder.ReminderScheduler
 
 // Manual dependency injection: builds the database once.
 class AppContainer(context: Context) {
@@ -28,4 +29,7 @@ class AppContainer(context: Context) {
 
     // Feature 2: Setlists
     val setlistRepository = SetlistRepository(database.setlistDao())
+
+    // Concert reminders (WorkManager + notifications)
+    val reminderScheduler = ReminderScheduler(context.applicationContext)
 }
