@@ -19,5 +19,7 @@ data class SongEntity(
     val difficulty: Int,          // 1..5
     val status: SongStatus,
     val durationSec: Int = 0,
-    val notes: String = ""
+    val previewUrl: String = "",
+    val sheetUri: String = "",
+    val notes: String = ""   // old Notes field, kept so the update keeps every song
 )
