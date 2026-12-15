@@ -13,12 +13,15 @@ import com.example.setlistcompanion.data.song.SongEntity
 import com.example.setlistcompanion.data.song.SongRepository
 import com.example.setlistcompanion.reminder.ReminderOption
 import com.example.setlistcompanion.reminder.ReminderScheduler
+import com.example.setlistcompanion.reminder.movedReminderTimeMillis
 import com.example.setlistcompanion.reminder.reminderTimeMillis
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 sealed interface SetlistDetailUiState {
     data object Loading : SetlistDetailUiState
@@ -28,6 +31,9 @@ sealed interface SetlistDetailUiState {
         val availableSongs: List<SongEntity>  // repertoire songs not in this setlist yet
     ) : SetlistDetailUiState
 }
+
+// What happened to the concert reminder when the date changed, so the screen can tell the user.
+enum class DateChangeResult { DATE_ONLY, REMINDER_MOVED, REMINDER_REMOVED }
 
 // Owns the state of one setlist: its songs, the picker, and reordering.
 class SetlistDetailViewModel(
@@ -75,11 +81,42 @@ class SetlistDetailViewModel(
         val now = System.currentTimeMillis()
         val time = reminderTimeMillis(setlist.eventDate, option, now) ?: return false
         if (time <= now) return false
-        reminderScheduler.schedule(setlist, time)
+        reminderScheduler.schedule(setlist, option, time)
         return true
     }
 
     fun cancelReminder() = reminderScheduler.cancel(setlistId)
+
+    // Saves the new concert date (null = no date) and moves the reminder with it.
+    fun changeDate(newDate: Long?, onChanged: (DateChangeResult) -> Unit) {
+        val setlist = (uiState.value as? SetlistDetailUiState.Content)?.setlist ?: return
+        if (newDate == setlist.eventDate) return // same day picked again, nothing to do
+
+        viewModelScope.launch {
+            // NonCancellable: leaving the screen halfway must not save the date
+            // but forget to move the reminder.
+            val result = withContext(NonCancellable) {
+                setlistRepository.setEventDate(setlistId, newDate)
+                moveReminder(setlist.copy(eventDate = newDate))
+            }
+            onChanged(result)
+        }
+    }
+
+    // The old reminder was counted from the old date, so it is replaced or turned off.
+    private suspend fun moveReminder(setlist: SetlistEntity): DateChangeResult {
+        val option = reminderScheduler.waitingOption(setlistId)
+        // The 10-second test does not depend on the date, so it is left alone.
+        if (option == null || option == ReminderOption.IN_10_SECONDS) return DateChangeResult.DATE_ONLY
+
+        val time = movedReminderTimeMillis(setlist.eventDate, option, System.currentTimeMillis())
+        if (time == null) {
+            reminderScheduler.cancel(setlistId)
+            return DateChangeResult.REMINDER_REMOVED
+        }
+        reminderScheduler.schedule(setlist, option, time)
+        return DateChangeResult.REMINDER_MOVED
+    }
 
     fun addSong(songId: Long) {
         viewModelScope.launch { setlistRepository.addSong(setlistId, songId) }
