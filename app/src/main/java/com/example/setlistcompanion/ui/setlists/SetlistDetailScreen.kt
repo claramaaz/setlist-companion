@@ -1,5 +1,9 @@
 package com.example.setlistcompanion.ui.setlists
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +21,9 @@ import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.outlined.NotificationAdd
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -28,20 +34,28 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.setlistcompanion.data.song.SongEntity
+import com.example.setlistcompanion.reminder.ConcertReminderWorker
+import com.example.setlistcompanion.reminder.ReminderOption
+import kotlinx.coroutines.launch
 
 // One setlist: its songs in order, with up / down / remove on each row and "+" to add songs.
 @OptIn(ExperimentalMaterial3Api::class)
@@ -56,6 +70,48 @@ fun SetlistDetailScreen(
     var showPicker by rememberSaveable { mutableStateOf(false) }
     var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
     val content = uiState as? SetlistDetailUiState.Content
+
+    // --- Concert reminder ---
+    val reminderTime by viewModel.reminderTime.collectAsStateWithLifecycle()
+    var showReminderDialog by rememberSaveable { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    // The option picked while we wait for the permission answer.
+    var pendingOption by rememberSaveable { mutableStateOf<ReminderOption?>(null) }
+
+    fun showMessage(text: String) {
+        scope.launch { snackbarHostState.showSnackbar(text) }
+    }
+
+    fun schedule(option: ReminderOption) {
+        val scheduled = viewModel.setReminder(option)
+        showMessage(if (scheduled) "Reminder set" else "That time has already passed. Pick another one.")
+    }
+
+    // Android 13+ asks "Allow notifications?". This launcher shows that popup
+    // and calls us back with the answer.
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val option = pendingOption
+        pendingOption = null
+        if (granted && option != null) {
+            schedule(option)
+        } else if (!granted) {
+            showMessage("Notifications are off. You can allow them in the phone's Settings.")
+        }
+    }
+
+    fun onReminderPicked(option: ReminderOption) {
+        showReminderDialog = false
+        if (ConcertReminderWorker.canPostNotifications(context)) {
+            schedule(option)
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pendingOption = option
+            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -75,6 +131,15 @@ fun SetlistDetailScreen(
                     }
                 },
                 actions = {
+                    // Bell: filled = a reminder is set, outlined with "+" = none yet.
+                    if (content != null) {
+                        IconButton(onClick = { showReminderDialog = true }) {
+                            Icon(
+                                if (reminderTime != null) Icons.Filled.NotificationsActive else Icons.Outlined.NotificationAdd,
+                                contentDescription = "Concert reminder"
+                            )
+                        }
+                    }
                     // Opens the map. Filled pin = a location is saved, outlined = not yet.
                     val hasPin = content?.setlist?.venueLatitude != null
                     IconButton(onClick = onPickVenue) {
@@ -92,6 +157,7 @@ fun SetlistDetailScreen(
                 }
             )
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             FloatingActionButton(onClick = { showPicker = true }) {
                 Icon(Icons.Filled.Add, contentDescription = "Add songs")
@@ -139,6 +205,20 @@ fun SetlistDetailScreen(
             songs = content.availableSongs,
             onSongPicked = viewModel::addSong,
             onDismiss = { showPicker = false }
+        )
+    }
+
+    if (showReminderDialog && content != null) {
+        ReminderDialog(
+            hasDate = content.setlist.eventDate != null,
+            reminderTime = reminderTime,
+            onPick = { onReminderPicked(it) },
+            onCancelReminder = {
+                viewModel.cancelReminder()
+                showReminderDialog = false
+                showMessage("Reminder turned off")
+            },
+            onDismiss = { showReminderDialog = false }
         )
     }
 

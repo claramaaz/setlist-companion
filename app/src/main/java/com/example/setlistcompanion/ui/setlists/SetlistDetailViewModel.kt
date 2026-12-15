@@ -11,6 +11,9 @@ import com.example.setlistcompanion.data.setlist.SetlistEntity
 import com.example.setlistcompanion.data.setlist.SetlistRepository
 import com.example.setlistcompanion.data.song.SongEntity
 import com.example.setlistcompanion.data.song.SongRepository
+import com.example.setlistcompanion.reminder.ReminderOption
+import com.example.setlistcompanion.reminder.ReminderScheduler
+import com.example.setlistcompanion.reminder.reminderTimeMillis
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -30,7 +33,8 @@ sealed interface SetlistDetailUiState {
 class SetlistDetailViewModel(
     private val setlistId: Long,
     private val setlistRepository: SetlistRepository,
-    songRepository: SongRepository
+    songRepository: SongRepository,
+    private val reminderScheduler: ReminderScheduler
 ) : ViewModel() {
 
     // combine = rebuild the state whenever the setlist, its songs OR the repertoire change.
@@ -56,6 +60,27 @@ class SetlistDetailViewModel(
             initialValue = SetlistDetailUiState.Loading
         )
 
+    // When the concert reminder will show (epoch millis), or null if none is set.
+    val reminderTime: StateFlow<Long?> =
+        reminderScheduler.observeReminderTime(setlistId).stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = null
+        )
+
+    // Schedules the reminder. Returns false if that time has already passed
+    // (for example "the day before" when the concert is today), so the screen can say so.
+    fun setReminder(option: ReminderOption): Boolean {
+        val setlist = (uiState.value as? SetlistDetailUiState.Content)?.setlist ?: return false
+        val now = System.currentTimeMillis()
+        val time = reminderTimeMillis(setlist.eventDate, option, now) ?: return false
+        if (time <= now) return false
+        reminderScheduler.schedule(setlist, time)
+        return true
+    }
+
+    fun cancelReminder() = reminderScheduler.cancel(setlistId)
+
     fun addSong(songId: Long) {
         viewModelScope.launch { setlistRepository.addSong(setlistId, songId) }
     }
@@ -69,6 +94,7 @@ class SetlistDetailViewModel(
     fun deleteSetlist(onDeleted: () -> Unit) {
         viewModelScope.launch {
             setlistRepository.deleteSetlist(setlistId)
+            reminderScheduler.cancel(setlistId) // no reminder for a setlist that is gone
             onDeleted()
         }
     }
@@ -99,7 +125,8 @@ class SetlistDetailViewModel(
                 SetlistDetailViewModel(
                     setlistId,
                     app.container.setlistRepository,
-                    app.container.songRepository
+                    app.container.songRepository,
+                    app.container.reminderScheduler
                 )
             }
         }
