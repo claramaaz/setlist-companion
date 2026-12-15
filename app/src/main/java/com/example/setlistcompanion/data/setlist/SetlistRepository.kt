@@ -15,6 +15,8 @@ class SetlistRepository(private val dao: SetlistDao) {
 
     suspend fun createSetlist(setlist: SetlistEntity): Long = dao.insertSetlist(setlist)
 
+    suspend fun setEventDate(setlistId: Long, eventDate: Long?) = dao.updateEventDate(setlistId, eventDate)
+
     suspend fun setVenueLocation(setlistId: Long, latitude: Double?, longitude: Double?) =
         dao.updateVenueLocation(setlistId, latitude, longitude)
 

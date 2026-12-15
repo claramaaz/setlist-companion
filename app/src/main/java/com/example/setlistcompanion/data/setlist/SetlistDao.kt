@@ -35,6 +35,10 @@ abstract class SetlistDao {
     @Insert
     abstract suspend fun insertSetlist(setlist: SetlistEntity): Long
 
+    // Changes the concert date (null = no date). The other columns stay as they are.
+    @Query("UPDATE setlists SET eventDate = :eventDate WHERE id = :setlistId")
+    abstract suspend fun updateEventDate(setlistId: Long, eventDate: Long?)
+
     // Saves (or clears, with nulls) the venue's map position. Only these two columns change.
     @Query("UPDATE setlists SET venueLatitude = :latitude, venueLongitude = :longitude WHERE id = :setlistId")
     abstract suspend fun updateVenueLocation(setlistId: Long, latitude: Double?, longitude: Double?)

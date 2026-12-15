@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.EditCalendar
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.outlined.NotificationAdd
@@ -69,6 +70,7 @@ fun SetlistDetailScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showPicker by rememberSaveable { mutableStateOf(false) }
     var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
+    var showDateDialog by rememberSaveable { mutableStateOf(false) }
     val content = uiState as? SetlistDetailUiState.Content
 
     // --- Concert reminder ---
@@ -87,6 +89,19 @@ fun SetlistDetailScreen(
     fun schedule(option: ReminderOption) {
         val scheduled = viewModel.setReminder(option)
         showMessage(if (scheduled) "Reminder set" else "That time has already passed. Pick another one.")
+    }
+
+    fun changeDate(newDate: Long?) {
+        showDateDialog = false
+        viewModel.changeDate(newDate) { result ->
+            showMessage(
+                when (result) {
+                    DateChangeResult.DATE_ONLY -> "Date updated"
+                    DateChangeResult.REMINDER_MOVED -> "Date updated, and the reminder moved with it"
+                    DateChangeResult.REMINDER_REMOVED -> "Date updated. The reminder was turned off."
+                }
+            )
+        }
     }
 
     // Android 13+ asks "Allow notifications?". This launcher shows that popup
@@ -131,6 +146,12 @@ fun SetlistDetailScreen(
                     }
                 },
                 actions = {
+                    // Calendar: change the concert date.
+                    if (content != null) {
+                        IconButton(onClick = { showDateDialog = true }) {
+                            Icon(Icons.Filled.EditCalendar, contentDescription = "Edit date")
+                        }
+                    }
                     // Bell: filled = a reminder is set, outlined with "+" = none yet.
                     if (content != null) {
                         IconButton(onClick = { showReminderDialog = true }) {
@@ -205,6 +226,14 @@ fun SetlistDetailScreen(
             songs = content.availableSongs,
             onSongPicked = viewModel::addSong,
             onDismiss = { showPicker = false }
+        )
+    }
+
+    if (showDateDialog && content != null) {
+        EditDateDialog(
+            currentDate = content.setlist.eventDate,
+            onSave = { changeDate(it) },
+            onDismiss = { showDateDialog = false }
         )
     }
 

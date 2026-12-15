@@ -38,6 +38,25 @@ class ReminderTimeTest {
     }
 
     @Test
+    fun dateMovedLater_keepsTheSameChoiceOnTheNewDay() {
+        val newDate = LocalDate.of(2026, 12, 27).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        val time = movedReminderTimeMillis(newDate, ReminderOption.DAY_BEFORE, now, beirut)!!
+        assertEquals(LocalDateTime.of(2026, 12, 26, 18, 0), localTime(time))
+    }
+
+    @Test
+    fun dateMovedTooClose_meansNoReminder() {
+        // Concert today: "the day before at 6 PM" has already passed.
+        val today = LocalDate.of(2026, 12, 15).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        assertNull(movedReminderTimeMillis(today, ReminderOption.DAY_BEFORE, now, beirut))
+    }
+
+    @Test
+    fun dateRemoved_meansNoReminder() {
+        assertNull(movedReminderTimeMillis(null, ReminderOption.MORNING_OF, now, beirut))
+    }
+
+    @Test
     fun noDate_meansNoReminder() {
         assertNull(reminderTimeMillis(null, ReminderOption.DAY_BEFORE, now, beirut))
     }
