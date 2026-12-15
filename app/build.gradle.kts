@@ -69,6 +69,9 @@ dependencies {
     // OpenStreetMap map view (free, no API key) for picking the venue
     implementation(libs.osmdroid.android)
 
+    // WorkManager: runs the concert reminder later, even if the app is closed or the phone restarts
+    implementation(libs.androidx.work.runtime.ktx)
+
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
