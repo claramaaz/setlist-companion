@@ -115,6 +115,13 @@ fun SetlistDetailScreen(
                         contentPadding = PaddingValues(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        // First line of the list: the setlist's total duration.
+                        item(key = "total-duration") {
+                            Text(
+                                durationText(state.duration),
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                        }
                         // key = song.id lets Compose move the row instead of rebuilding it.
                         itemsIndexed(state.songs, key = { _, song -> song.id }) { index, song ->
                             SetlistSongRow(
