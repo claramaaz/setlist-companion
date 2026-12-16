@@ -13,7 +13,7 @@ Built with Kotlin, Jetpack Compose, Material 3, Room and MVVM.
 - **Key:** a dropdown with the 24 major and minor keys, plus "Unknown".
 - **Online song search (iTunes):** type a song name, pick a result, and the app fills in the artist and the duration. The screen shows **Loading**, **Error** and a **Retry** button if there is no internet.
 - **Hear the song:** a ▶ / ⏸ button plays the 30-second iTunes preview. A Spotify button opens the song in Spotify.
-- **Sheet music:** attach a PDF or a photo to a song and open it later.
+- **Sheet music:** attach a PDF or a photo to a song and open it later. The app keeps a link to the file, not a copy.
 
 ### Setlists (Mia)
 
@@ -22,10 +22,9 @@ Built with Kotlin, Jetpack Compose, Material 3, Room and MVVM.
 - **Total duration:** the setlist shows its total length, using the song durations from the iTunes search.
 - **Venue map:** pick the venue on an OpenStreetMap map (osmdroid, free, no API key). Tap the map to place a marker. The app saves the latitude and longitude with the setlist.
 - **Concert reminder:** choose "the day before at 6 PM" or "the morning of the concert at 9 AM" and the phone shows a notification, even if the app is closed. There is also an "in 10 seconds" option to test it during the demo.
+- **Edit the date:** change or remove the date of a setlist. If it has a reminder, the reminder moves with the new date.
 
 Everything is saved in a local Room database, so the data is still there after closing the app.
-
-> Status: total duration (PR #21) and concert reminder (PR #22) are waiting for review. Everything else is on `main`.
 
 ## Course requirements
 
@@ -93,7 +92,3 @@ Reminder:     ViewModel → ReminderScheduler → WorkManager → ConcertReminde
 - Small, focused commits.
 - Every pull request is reviewed by the other teammate before it is merged.
 - Only one person changes the database `version` at a time, and always adds a migration.
-
-## Similar apps
-
-We compared our app with BandHelper, Set List Maker and OnSong. They are made for bands on stage and most are paid. Ours is free and focuses on one musician: songs filled in from iTunes, automatic set length, a venue map and a concert reminder.
