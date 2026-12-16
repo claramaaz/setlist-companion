@@ -12,6 +12,16 @@ enum class ReminderOption(val label: String) {
     IN_10_SECONDS("In 10 seconds (to test it)")
 }
 
+// The concert moved to another date: when should its reminder fire now?
+// Keeps the same choice ("the day before" stays "the day before").
+// Returns null if there is no date any more, or if the new reminder time has already passed.
+fun movedReminderTimeMillis(
+    newEventDate: Long?,
+    option: ReminderOption,
+    nowMillis: Long,
+    zone: ZoneId = ZoneId.systemDefault()
+): Long? = reminderTimeMillis(newEventDate, option, nowMillis, zone)?.takeIf { it > nowMillis }
+
 // Works out WHEN the notification should appear, in epoch millis.
 // Pure function (no Android code), so it can be checked with a normal unit test.
 //
